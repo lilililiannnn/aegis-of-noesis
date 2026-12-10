@@ -460,9 +460,9 @@
       animalCount[q.animal] = (animalCount[q.animal]||0)+1;
       subjectCount[q.subject] = (subjectCount[q.subject]||0)+1;
     });
-    var yearOptionsHTML = years.map(function(y){
+    var yearHTML = years.map(function(y){
       var cnt = y==="全部" ? state.questions.length : yearCount[y];
-      return '<option value="'+y+'"'+(y===state.yearFilter?' selected':'')+'>'+y+'（'+cnt+' 題）</option>';
+      return '<button class="chip'+(y===state.yearFilter?' on':'')+'" data-k="'+y+'">'+y+'<span class="cnt">'+cnt+'</span></button>';
     }).join("");
     var animalHTML = animals.map(function(a){
       var cnt = a==="全部" ? state.questions.length : animalCount[a];
@@ -472,9 +472,17 @@
       var cnt = s==="全部" ? state.questions.length : subjectCount[s];
       return '<button class="chip'+(s===state.subjectFilter?' on':'')+'" data-k="'+s+'">'+s+'<span class="cnt">'+cnt+'</span></button>';
     }).join("");
-    document.getElementById("filter-year-select").innerHTML = yearOptionsHTML;
+    document.getElementById("filter-year").innerHTML = yearHTML;
     document.getElementById("filter-animal").innerHTML = animalHTML;
     document.getElementById("filter-subject").innerHTML = subjectHTML;
+    document.querySelectorAll("#filter-year .chip").forEach(function(el){
+      el.addEventListener("click", function(){
+        state.yearFilter = el.dataset.k;
+        state.practiceMode = el.dataset.k==="全部" ? "scatter" : "year";
+        state.showSummary = false;
+        state.idx=0; buildFilters(); applyFilters();
+      });
+    });
     renderModeSelect();
     document.querySelectorAll("#filter-animal .chip").forEach(function(el){
       el.addEventListener("click", function(){ state.animalFilter = el.dataset.k; state.idx=0; buildFilters(); applyFilters(); });
@@ -521,15 +529,6 @@
   document.getElementById("finish-exam-btn").addEventListener("click", function(){
     state.showSummary = true;
     renderQuizCard();
-  });
-  document.getElementById("filter-year-select").addEventListener("change", function(){
-    var y = this.value;
-    state.yearFilter = y;
-    state.practiceMode = y==="全部" ? "scatter" : "year";
-    state.showSummary = false;
-    state.idx = 0;
-    buildFilters();
-    applyFilters();
   });
 
   function applyFilters(){

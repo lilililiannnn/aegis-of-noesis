@@ -150,57 +150,52 @@
         <p class="section-sub" id="quiz-sub"></p>
       </div>
 
-      <div class="quiz-layout">
-        <aside class="quiz-sidebar card">
-          <span class="filter-label">科目</span>
-          <div class="chips vertical" id="filter-quiz-subject"></div>
-        </aside>
-
-        <div class="quiz-main">
-          <div class="mode-select" id="quiz-mode-select">
-            <div class="mode-card" data-mode="scatter">
-              <span class="mode-icon">🎯</span>
-              <h4>散題練習 · 依科別</h4>
-              <p>從選定的科目中隨機抽題，不限年份，平常刷題累積熟悉度最適合。</p>
-            </div>
-            <div class="mode-card" data-mode="year">
-              <span class="mode-icon">📅</span>
-              <h4>依年次練習</h4>
-              <p>自動切到最新一屆，照該屆考古題完整作答，適合模擬實際應試節奏。</p>
-            </div>
-          </div>
-
-          <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:14px;">
-            <div class="filter-group">
-              <span class="filter-label">屆次</span>
-              <select class="filter-select" id="filter-year-select"></select>
-            </div>
-            <div class="filter-group">
-              <span class="filter-label">動物別</span>
-              <div class="chips" id="filter-animal"></div>
-            </div>
-            <div class="filter-group">
-              <span class="filter-label">科目分類</span>
-              <div class="chips" id="filter-subject"></div>
-            </div>
-            <div class="filter-group">
-              <span class="filter-label">複習模式</span>
-              <div class="chips" id="filter-wrong"></div>
-            </div>
-          </div>
-
-          <div class="quiz-top">
-            <div class="quiz-progress">
-              <span class="count" id="qp-count">0 / 0</span>
-              <div class="track"><div class="fill" id="qp-fill" style="width:0%"></div></div>
-            </div>
-            <button class="btn primary" id="finish-exam-btn" hidden>交卷看成績 →</button>
-          </div>
-
-          <div class="card qcard" id="qcard">
-            <p style="color:var(--ink-faint);font-size:14px;">載入題目中…</p>
-          </div>
+      <div class="mode-select" id="quiz-mode-select">
+        <div class="mode-card" data-mode="scatter">
+          <span class="mode-icon">🎯</span>
+          <h4>散題練習 · 依科別</h4>
+          <p>從選定的科目中隨機抽題，不限年份，平常刷題累積熟悉度最適合。</p>
         </div>
+        <div class="mode-card" data-mode="year">
+          <span class="mode-icon">📅</span>
+          <h4>依年次練習</h4>
+          <p>自動切到最新一屆，照該屆考古題完整作答，適合模擬實際應試節奏。</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:14px;">
+        <div class="filter-group">
+          <span class="filter-label">科目</span>
+          <div class="chips" id="filter-quiz-subject"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">屆次</span>
+          <div class="chips" id="filter-year"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">動物別</span>
+          <div class="chips" id="filter-animal"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">科目分類</span>
+          <div class="chips" id="filter-subject"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">複習模式</span>
+          <div class="chips" id="filter-wrong"></div>
+        </div>
+      </div>
+
+      <div class="quiz-top">
+        <div class="quiz-progress">
+          <span class="count" id="qp-count">0 / 0</span>
+          <div class="track"><div class="fill" id="qp-fill" style="width:0%"></div></div>
+        </div>
+        <button class="btn primary" id="finish-exam-btn" hidden>交卷看成績 →</button>
+      </div>
+
+      <div class="card qcard" id="qcard">
+        <p style="color:var(--ink-faint);font-size:14px;">載入題目中…</p>
       </div>
     </section>
 
