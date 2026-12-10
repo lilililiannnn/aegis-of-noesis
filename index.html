@@ -1915,8 +1915,61 @@ footer.foot{
     if(drugState.loading) return;
     drugState.loading = true;
     renderDrugView();
-    fetch("drugs.json").then(function(r){ return r.json(); }).then(function(arr){
-      drugState.drugs = arr;
+    Promise.all([
+      fetch("flashcards.json").then(function(r){ return r.json(); }),
+      fetch("drugs.json").then(function(r){ return r.json(); }).catch(function(){ return []; })
+    ]).then(function(results){
+      var fcCards = (results[0] && results[0].cards) || [];
+      var legacy = results[1] || [];
+      var legacyByName = {};
+      legacy.forEach(function(d){ legacyByName[(d.name_en||"").trim().toLowerCase()] = d; });
+      var seen = {};
+      var merged = fcCards.filter(function(c){ return c.type==="drug"; }).map(function(c){
+        var key = (c.front.name||"").trim().toLowerCase();
+        seen[key] = true;
+        var lm = legacyByName[key];
+        return {
+          id: c.id,
+          name_en: c.front.name,
+          name_zh: c.front.name_zh,
+          aliases: c.front.aliases||[],
+          drug_class: c.back.drug_class,
+          part: c.part,
+          key_point: c.back.key_point,
+          mechanism: c.back.mechanism,
+          indications: c.back.indications,
+          adverse_effects: c.back.adverse_effects,
+          cautions: c.back.cautions,
+          species_notes: c.back.species_notes,
+          interactions: c.back.interactions,
+          pk: c.back.pk,
+          antidote_or_reversal: c.back.antidote_or_reversal,
+          dosage: lm ? escapeHTML(lm.dosage) : ""
+        };
+      });
+      legacy.forEach(function(d){
+        var key = (d.name_en||"").trim().toLowerCase();
+        if(seen[key]) return;
+        merged.push({
+          id: "legacy-"+key.replace(/[^a-z0-9]+/g,"-"),
+          name_en: d.name_en,
+          name_zh: d.name_zh,
+          aliases: [],
+          drug_class: d.class,
+          part: "尚未收錄於閃卡庫",
+          key_point: "",
+          mechanism: escapeHTML(d.mechanism),
+          indications: [escapeHTML(d.indications)],
+          adverse_effects: [escapeHTML(d.side_effects)],
+          cautions: [escapeHTML(d.contraindications)],
+          species_notes: [],
+          interactions: [],
+          pk: [],
+          antidote_or_reversal: "",
+          dosage: escapeHTML(d.dosage)
+        });
+      });
+      drugState.drugs = merged;
       drugState.loading = false;
       drugsLoadCallbacks.forEach(function(fn){ fn(); });
       drugsLoadCallbacks = [];
@@ -1953,7 +2006,7 @@ footer.foot{
 
   function buildDrugClassFilter(){
     var counts = {};
-    drugState.drugs.forEach(function(d){ counts[d.class] = (counts[d.class]||0)+1; });
+    drugState.drugs.forEach(function(d){ counts[d.part] = (counts[d.part]||0)+1; });
     var classes = Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; });
     var all = drugState.drugs.length;
     var html = '<button class="chip'+(drugState.classFilter==="全部"?" on":"")+'" data-k="全部">全部<span class="cnt">'+all+'</span></button>'+
@@ -1974,35 +2027,41 @@ footer.foot{
   function filteredDrugs(){
     var q = drugState.query.trim().toLowerCase();
     return drugState.drugs.filter(function(d){
-      var okClass = drugState.classFilter==="全部" || d.class===drugState.classFilter;
+      var okClass = drugState.classFilter==="全部" || d.part===drugState.classFilter;
       if(!okClass) return false;
       if(!q) return true;
-      var hay = [d.name_zh, d.name_en, d.class, d.indications, d.mechanism, d.notes].join(" ").toLowerCase();
+      var hay = [d.name_zh, d.name_en, d.drug_class, (d.aliases||[]).join(" "),
+        (d.indications||[]).join(" "), d.mechanism].join(" ").toLowerCase();
       return hay.indexOf(q) !== -1;
     }).sort(function(a,b){ return a.name_en.localeCompare(b.name_en); });
   }
 
   function drugCardHTML(d){
-    var isOpen = !!drugState.open[d.name_zh];
+    var isOpen = !!drugState.open[d.name_zh||d.name_en];
     var detail = isOpen ? (
       '<div class="dc-detail">'+
-        '<div class="field"><span class="k">作用機轉</span><span class="v">'+escapeHTML(d.mechanism)+'</span></div>'+
-        '<div class="field"><span class="k">劑量參考</span><span class="v">'+escapeHTML(d.dosage)+'</span></div>'+
-        '<div class="field"><span class="k">禁忌／注意</span><span class="v">'+escapeHTML(d.contraindications)+'</span></div>'+
-        '<div class="field"><span class="k">副作用</span><span class="v">'+escapeHTML(d.side_effects)+'</span></div>'+
-        (d.notes ? '<div class="field"><span class="k">備註</span><span class="v">'+escapeHTML(d.notes)+'</span></div>' : '')+
+        (d.key_point ? '<div class="fc-key" style="margin-bottom:10px">'+d.key_point+'</div>' : '')+
+        flashTextField("作用機轉", d.mechanism)+
+        (d.dosage ? flashTextField("劑量參考", d.dosage) : '')+
+        flashListField("副作用", d.adverse_effects)+
+        flashListField("注意事項", d.cautions)+
+        flashListField("物種差異", d.species_notes)+
+        flashListField("藥物交互作用", d.interactions)+
+        flashListField("藥動學", d.pk)+
+        flashTextField("解毒劑／逆轉", d.antidote_or_reversal)+
       '</div>'
     ) : '';
     var letter = (d.name_en||"").trim().charAt(0).toUpperCase();
-    return '<div class="card drug-card'+(isOpen?' open':'')+'" data-name="'+escapeHTML(d.name_zh)+'" data-letter="'+letter+'">'+
+    var previewIndications = (d.indications||[]).slice(0,2).join("；");
+    return '<div class="card drug-card'+(isOpen?' open':'')+'" data-name="'+escapeHTML(d.name_zh||d.name_en)+'" data-letter="'+letter+'">'+
       '<div class="dc-head">'+
         '<div class="dc-name"><span class="en">'+escapeHTML(d.name_en)+'</span><span class="zh">'+escapeHTML(d.name_zh)+'</span></div>'+
         '<div style="display:flex;align-items:center;gap:8px;">'+
-          '<span class="dc-class">'+escapeHTML(d.class)+'</span>'+
+          '<span class="dc-class">'+escapeHTML(d.drug_class||"")+'</span>'+
           '<span class="dc-caret">▾</span>'+
         '</div>'+
       '</div>'+
-      '<div class="dc-indications">'+escapeHTML(d.indications)+'</div>'+
+      '<div class="dc-indications">'+previewIndications+'</div>'+
       detail+
     '</div>';
   }
