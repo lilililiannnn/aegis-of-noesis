@@ -264,6 +264,31 @@ p.section-sub{margin:0;color:var(--ink-faint);font-size:14px;}
 .mode-card p{margin:0;font-size:12.5px;color:var(--ink-dim);line-height:1.55;}
 @media (max-width:600px){ .mode-select{grid-template-columns:1fr;} }
 
+/* ---------- Quiz layout (subject sidebar) ---------- */
+.quiz-layout{display:flex;flex-direction:column;gap:26px;}
+.quiz-sidebar{padding:16px 14px;display:flex;flex-direction:column;gap:10px;}
+.quiz-main{display:flex;flex-direction:column;gap:26px;min-width:0;}
+.chips.vertical{flex-direction:column;}
+.chips.vertical .chip{width:100%;text-align:left;}
+.filter-select{
+  border:1px solid var(--line);
+  background:var(--paper-raised);
+  color:var(--ink-dim);
+  font-size:13px;
+  font-weight:600;
+  padding:8px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  width:100%;
+  max-width:280px;
+  font-family:var(--font-body);
+}
+.filter-select:hover{border-color:var(--pine);}
+@media (min-width:960px){
+  .quiz-layout{flex-direction:row;align-items:flex-start;gap:20px;}
+  .quiz-sidebar{width:208px;flex:0 0 208px;position:sticky;top:16px;}
+}
+
 /* ---------- Quiz ---------- */
 .quiz-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
 .quiz-progress{display:flex;align-items:center;gap:10px;flex:1;min-width:180px;}
