@@ -80,7 +80,7 @@
     yearFilter: "全部",
     animalFilter: "全部",
     subjectFilter: "全部",
-    wrongOnly: false,
+    reviewFilter: "all", // "all" | "wrong" | "due" (due = SRS 到期待複習)
     practiceMode: "scatter", // "scatter" | "year"
     showSummary: false,
     progress: {},      // qid -> status ("correct"/"wrong"/"unsure")
@@ -400,7 +400,7 @@
     state.yearFilter = "全部";
     state.animalFilter = "全部";
     state.subjectFilter = "全部";
-    state.wrongOnly = false;
+    state.reviewFilter = "all";
     state.practiceMode = "scatter";
     state.showSummary = false;
     state.questions = state.questionsCache[code] || [];
@@ -492,11 +492,13 @@
     });
 
     var wrongCount = state.questions.filter(function(q){ return state.progress[qid(q)]==="wrong"; }).length;
-    var wrongHTML = '<button class="chip'+(!state.wrongOnly?" on":"")+'" data-k="0">全部<span class="cnt">'+state.questions.length+'</span></button>'+
-      '<button class="chip'+(state.wrongOnly?" on":"")+'" data-k="1">只看答錯過的<span class="cnt">'+wrongCount+'</span></button>';
+    var dueCount = state.questions.filter(function(q){ return isDueForReview(qid(q)); }).length;
+    var wrongHTML = '<button class="chip'+(state.reviewFilter==="all"?" on":"")+'" data-k="all">全部<span class="cnt">'+state.questions.length+'</span></button>'+
+      '<button class="chip'+(state.reviewFilter==="wrong"?" on":"")+'" data-k="wrong">只看答錯過的<span class="cnt">'+wrongCount+'</span></button>'+
+      '<button class="chip'+(state.reviewFilter==="due"?" on":"")+'" data-k="due">今日待複習（SRS）<span class="cnt">'+dueCount+'</span></button>';
     document.getElementById("filter-wrong").innerHTML = wrongHTML;
     document.querySelectorAll("#filter-wrong .chip").forEach(function(el){
-      el.addEventListener("click", function(){ state.wrongOnly = el.dataset.k==="1"; state.idx=0; buildFilters(); applyFilters(); });
+      el.addEventListener("click", function(){ state.reviewFilter = el.dataset.k; state.idx=0; buildFilters(); applyFilters(); });
     });
   }
 
@@ -534,7 +536,10 @@
       var okY = state.yearFilter==="全部" || q.year===state.yearFilter;
       var okA = state.animalFilter==="全部" || q.animal===state.animalFilter;
       var okS = state.subjectFilter==="全部" || q.subject===state.subjectFilter;
-      var okW = !state.wrongOnly || state.progress[qid(q)]==="wrong";
+      var id = qid(q);
+      var okW = state.reviewFilter==="all" ||
+        (state.reviewFilter==="wrong" && state.progress[id]==="wrong") ||
+        (state.reviewFilter==="due" && isDueForReview(id));
       return okY && okA && okS && okW;
     });
     if(state.idx >= state.filtered.length) state.idx = 0;
@@ -567,7 +572,34 @@
     lsSet(progressKey(), state.progressData);
     if(window.vetFirebase) window.vetFirebase.saveProgress(profileState.current, id, rec);
   }
-  function saveProgress(id, status){ persistProgress(id, {status:status}); }
+  /* ---------------- SRS（間隔複習排程） ----------------
+     答對：streak+1，依 1→3→7→14→30 天往後推下次複習時間；
+     答錯或不確定：重設為隔天複習。只影響排程，不影響既有的
+     自評狀態（correct/wrong/unsure）與答對率統計。 */
+  var SRS_INTERVALS_DAYS = [1, 3, 7, 14, 30];
+  var SRS_DAY_MS = 24*60*60*1000;
+  function isDueForReview(id){
+    var rec = state.progressData[id];
+    return !!(rec && rec.srsNextReviewAt && Date.now() >= rec.srsNextReviewAt);
+  }
+  function computeSRSPatch(id, status){
+    var rec = state.progressData[id] || {};
+    if(status === "correct"){
+      var intervalIdx = rec.srsIntervalIdx || 0;
+      var days = SRS_INTERVALS_DAYS[Math.min(intervalIdx, SRS_INTERVALS_DAYS.length-1)];
+      return {
+        srsStreak: (rec.srsStreak||0) + 1,
+        srsIntervalIdx: Math.min(intervalIdx+1, SRS_INTERVALS_DAYS.length-1),
+        srsNextReviewAt: Date.now() + days*SRS_DAY_MS
+      };
+    }
+    return { srsStreak: 0, srsIntervalIdx: 0, srsNextReviewAt: Date.now() + SRS_DAY_MS };
+  }
+  function saveProgress(id, status){
+    var patch = computeSRSPatch(id, status);
+    patch.status = status;
+    persistProgress(id, patch);
+  }
   function updateDashboardStats(){
     var keys = Object.keys(state.progress);
     var attempted = keys.length;
@@ -654,7 +686,7 @@
     var reviewBtn = document.getElementById("summary-review-btn");
     if(reviewBtn && wrong>0) reviewBtn.addEventListener("click", function(){
       state.showSummary = false;
-      state.wrongOnly = true;
+      state.reviewFilter = "wrong";
       state.idx = 0;
       buildFilters();
       applyFilters();
@@ -731,7 +763,9 @@
       '<div class="self-grade"><span class="lbl">你答對了嗎？</span>'+
       '<button class="sg-btn'+(savedStatus==="correct"?" on":"")+'" data-k="correct">✓ 答對</button>'+
       '<button class="sg-btn'+(savedStatus==="wrong"?" on":"")+'" data-k="wrong">✕ 答錯</button>'+
-      '<button class="sg-btn'+(savedStatus==="unsure"?" on":"")+'" data-k="unsure">? 不確定</button></div>'
+      '<button class="sg-btn'+(savedStatus==="unsure"?" on":"")+'" data-k="unsure">? 不確定</button></div>'+
+      (state.progressData[id] && state.progressData[id].srsNextReviewAt ?
+        '<p class="srs-next">下次複習建議：'+new Date(state.progressData[id].srsNextReviewAt).toLocaleDateString("zh-TW")+'</p>' : '')
     ) : '';
 
     container.className = "card qcard" + (revealed?" answered":"");

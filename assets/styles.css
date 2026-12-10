@@ -318,6 +318,7 @@ p.section-sub{margin:0;color:var(--ink-faint);font-size:14px;}
 
 .self-grade{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 .self-grade span.lbl{font-size:13px;color:var(--ink-faint);margin-right:2px;}
+.srs-next{margin:8px 0 0;font-size:12.5px;color:var(--ink-faint);}
 .sg-btn{
   border:1px solid var(--line);
   background:var(--paper-raised);
