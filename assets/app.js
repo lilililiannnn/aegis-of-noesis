@@ -78,7 +78,6 @@
     filtered: [],
     idx: 0,
     yearFilter: "全部",
-    animalFilter: "全部",
     subjectFilter: "全部",
     reviewFilter: "all", // "all" | "wrong" | "due" (due = SRS 到期待複習)
     practiceMode: "scatter", // "scatter" | "year"
@@ -398,7 +397,6 @@
     state.subject = code;
     state.idx = 0;
     state.yearFilter = "全部";
-    state.animalFilter = "全部";
     state.subjectFilter = "全部";
     state.reviewFilter = "all";
     state.practiceMode = "scatter";
@@ -450,30 +448,23 @@
   }
 
   function buildFilters(){
-    var years = ["全部"], animals = ["全部"], subjects = ["全部"];
-    var yearCount = {}, animalCount = {}, subjectCount = {};
+    var years = ["全部"], subjects = ["全部"];
+    var yearCount = {}, subjectCount = {};
     state.questions.forEach(function(q){
       if(years.indexOf(q.year)===-1) years.push(q.year);
-      if(animals.indexOf(q.animal)===-1) animals.push(q.animal);
       if(subjects.indexOf(q.subject)===-1) subjects.push(q.subject);
       yearCount[q.year] = (yearCount[q.year]||0)+1;
-      animalCount[q.animal] = (animalCount[q.animal]||0)+1;
       subjectCount[q.subject] = (subjectCount[q.subject]||0)+1;
     });
     var yearHTML = years.map(function(y){
       var cnt = y==="全部" ? state.questions.length : yearCount[y];
       return '<button class="chip'+(y===state.yearFilter?' on':'')+'" data-k="'+y+'">'+y+'<span class="cnt">'+cnt+'</span></button>';
     }).join("");
-    var animalHTML = animals.map(function(a){
-      var cnt = a==="全部" ? state.questions.length : animalCount[a];
-      return '<button class="chip'+(a===state.animalFilter?' on':'')+'" data-k="'+a+'">'+a+'<span class="cnt">'+cnt+'</span></button>';
-    }).join("");
     var subjectHTML = subjects.map(function(s){
       var cnt = s==="全部" ? state.questions.length : subjectCount[s];
       return '<button class="chip'+(s===state.subjectFilter?' on':'')+'" data-k="'+s+'">'+s+'<span class="cnt">'+cnt+'</span></button>';
     }).join("");
     document.getElementById("filter-year").innerHTML = yearHTML;
-    document.getElementById("filter-animal").innerHTML = animalHTML;
     document.getElementById("filter-subject").innerHTML = subjectHTML;
     document.querySelectorAll("#filter-year .chip").forEach(function(el){
       el.addEventListener("click", function(){
@@ -484,9 +475,6 @@
       });
     });
     renderModeSelect();
-    document.querySelectorAll("#filter-animal .chip").forEach(function(el){
-      el.addEventListener("click", function(){ state.animalFilter = el.dataset.k; state.idx=0; buildFilters(); applyFilters(); });
-    });
     document.querySelectorAll("#filter-subject .chip").forEach(function(el){
       el.addEventListener("click", function(){ state.subjectFilter = el.dataset.k; state.idx=0; buildFilters(); applyFilters(); });
     });
@@ -534,13 +522,12 @@
   function applyFilters(){
     state.filtered = state.questions.filter(function(q){
       var okY = state.yearFilter==="全部" || q.year===state.yearFilter;
-      var okA = state.animalFilter==="全部" || q.animal===state.animalFilter;
       var okS = state.subjectFilter==="全部" || q.subject===state.subjectFilter;
       var id = qid(q);
       var okW = state.reviewFilter==="all" ||
         (state.reviewFilter==="wrong" && state.progress[id]==="wrong") ||
         (state.reviewFilter==="due" && isDueForReview(id));
-      return okY && okA && okS && okW;
+      return okY && okS && okW;
     });
     if(state.idx >= state.filtered.length) state.idx = 0;
     renderQuizCard();
