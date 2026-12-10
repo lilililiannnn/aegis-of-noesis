@@ -428,7 +428,7 @@
     state.loading = true;
     renderQuizCard();
     Promise.all(cfg.files.map(function(f){
-      return fetch(cfg.folder+f).then(function(r){return r.json();}).catch(function(){return [];});
+      return fetch(withV(cfg.folder+f)).then(function(r){return r.json();}).catch(function(){return [];});
     })).then(function(parts){
       var arr = parts.reduce(function(acc, a){ return acc.concat(a); }, []);
       state.questionsCache[code] = arr;
@@ -881,8 +881,8 @@
     drugState.loading = true;
     renderDrugView();
     Promise.all([
-      fetch("flashcards.json").then(function(r){ return r.json(); }),
-      fetch("drugs.json").then(function(r){ return r.json(); }).catch(function(){ return []; })
+      fetch(withV("flashcards.json")).then(function(r){ return r.json(); }),
+      fetch(withV("drugs.json")).then(function(r){ return r.json(); }).catch(function(){ return []; })
     ]).then(function(results){
       var fcCards = (results[0] && results[0].cards) || [];
       var legacy = results[1] || [];
@@ -953,7 +953,7 @@
     if(flashState.loading) return;
     flashState.loading = true;
     renderFlashcard();
-    fetch("flashcards.json").then(function(r){ return r.json(); }).then(function(data){
+    fetch(withV("flashcards.json")).then(function(r){ return r.json(); }).then(function(data){
       var cards = (data && data.cards) || [];
       flashState.cards = cards;
       flashState.byId = {};
@@ -1451,6 +1451,19 @@
     var overallAcc = totalAttempts ? Math.round(totalCorrect/totalAttempts*100) : null;
     setAdminTiles(totalAttempts, todayAttempts, overallAcc, todayActiveUsers);
   }
+
+  /* ---------------- Build version (cache-busting) ----------------
+     version.json is stamped with the latest commit's short SHA by the
+     "Stamp build version" GitHub Action on every push to main. Fetched
+     once here (always bypassing the browser/CDN cache itself), then
+     appended as ?v=<sha> on data-file fetches below so edits to drugs.json/
+     flashcards.json/question banks show up immediately instead of waiting
+     out GitHub Pages' ~10min cache-control. */
+  var BUILD_VERSION = "";
+  function withV(url){ return BUILD_VERSION ? (url+(url.indexOf("?")===-1?"?":"&")+"v="+encodeURIComponent(BUILD_VERSION)) : url; }
+  fetch("version.json?t="+Date.now()).then(function(r){ return r.json(); }).then(function(v){
+    BUILD_VERSION = (v && v.build) || "";
+  }).catch(function(){});
 
   /* ---------------- Init ---------------- */
   initProfile();
