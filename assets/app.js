@@ -755,10 +755,13 @@
         '<p class="srs-next">下次複習建議：'+new Date(state.progressData[id].srsNextReviewAt).toLocaleDateString("zh-TW")+'</p>' : '')
     ) : '';
 
+    var imageHTML = q.image ? '<img class="qimg" src="'+withV(q.image)+'" alt="題目圖片" loading="lazy">' : '';
+
     container.className = "card qcard" + (revealed?" answered":"");
     container.innerHTML =
       '<div class="qhead"><span class="qno">'+q.year+' 第 '+q.no+' 題</span><div class="tag-row">'+tagHTML+'</div></div>'+
       '<p class="qtext">'+q.text+'</p>'+
+      imageHTML+
       '<div class="options">'+optionsHTML+'</div>'+
       confidenceHTML+
       explainHTML+
